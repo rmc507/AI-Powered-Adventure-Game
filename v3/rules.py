@@ -5,13 +5,17 @@ Every command returns a sentence saying what happened.
 
 import random
 
-from world import DEALS, FOES, ITEMS, MAP, PEOPLE, PLACES, QUEST
+from world import DEALS, FOES, HIDING_PLACES, ITEMS, MAP, MOTIVES, PEOPLE, PLACES, QUEST
 
 DIRECTIONS = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
 
 
 def new_game(player):
+    culprit, alibis = new_mystery()
     return {
+        "culprit": culprit,
+        "alibis": alibis,
+        "heard": [],         # who has told you their alibi
         "player": player,
         "x": 1, "y": 1,
         "health": 20, "max_health": 20,
@@ -25,6 +29,23 @@ def new_game(player):
         "deeds": [],         # what people have heard about you
         "trust": {name: 0 for name in PEOPLE},
         "chats": {name: [] for name in PEOPLE},
+    }
+
+
+def new_mystery():
+    """Pick a culprit, and give everyone a story about that night.
+
+    The four innocent people were together in pairs, so their stories match.
+    The culprit names someone who will tell you something else.
+    """
+    culprit, a, b, c, d = random.sample(list(MOTIVES), 5)
+    here, there = random.sample(HIDING_PLACES, 2)
+    return culprit, {
+        a: {"place": here, "with": b},
+        b: {"place": here, "with": a},
+        c: {"place": there, "with": d},
+        d: {"place": there, "with": c},
+        culprit: {"place": here, "with": a},  # the lie
     }
 
 
@@ -71,9 +92,13 @@ def best(game, power):
     return max([ITEMS[item].get(power, 0) for item in game["bag"]], default=0)
 
 
+def step_done(game, step):
+    return step["done"] in game["done"] or step.get("or") in game["done"]
+
+
 def next_step(game):
     """The first unfinished step of the quest, or None when you have won."""
-    return next((step for step in QUEST if step["done"] not in game["done"]), None)
+    return next((step for step in QUEST if not step_done(game, step)), None)
 
 
 def open_deals(game, who):
@@ -81,6 +106,15 @@ def open_deals(game, who):
     return [name for name, deal in DEALS.items()
             if deal["who"] == who and "judge" in deal and name not in game["done"]
             and deal.get("needs") in [None, *game["bag"]] and game["trust"][who] >= 0]
+
+
+def mystery_is_open(game):
+    return "forgiveness" in game["done"] and "truth" not in game["done"]
+
+
+def alibi(game, who):
+    story = game["alibis"][who]
+    return f"{who} claims: I was at {story['place']} all night, with {story['with']} and nobody else."
 
 
 # ---------- Commands ----------
@@ -155,6 +189,24 @@ def give(game, item, who):
             game["bag"].remove(item)
             return make_deal(game, name)
     return f"{who.capitalize()} has no use for the {item}."
+
+
+def accuse(game, who):
+    if "home" not in game["done"] or "truth" in game["done"]:
+        return "There is nobody to accuse right now."
+    if place(game) != "town":
+        return "Do this in town, in front of everyone."
+    if who not in MOTIVES:
+        return "They are not a suspect."
+    game["done"].append("truth")
+    if who == game["culprit"]:
+        game["gold"] += 50
+        result = f"{game['player']} accused {who} of locking Eryndor in, and was right. {who} confessed. {MOTIVES[who]}"
+    else:
+        game["trust"][who] = -3
+        result = f"{game['player']} accused {who} of locking Eryndor in, but {who} was innocent. The real culprit was never found."
+    game["deeds"].append(result)
+    return result
 
 
 def make_deal(game, name):

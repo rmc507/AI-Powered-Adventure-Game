@@ -70,11 +70,16 @@ def show_map(game):
 def show_quest(game):
     """Finished steps and the next one. Later steps stay a surprise."""
     for step in QUEST:
-        done = step["done"] in game["done"]
-        print(f"[{'x' if done else ' '}] {step['text']}")
+        print(f"[{'x' if rules.step_done(game, step) else ' '}] {step['text']}")
         if step == rules.next_step(game):
             break
     print(f"Dangers dealt with: {sum(foe in game['done'] for foe in FOES)} of {len(FOES)}")
+
+
+def show_clues(game):
+    print("What people say about the night Eryndor was locked in:")
+    for name in rules.MOTIVES:
+        print("  " + (rules.alibi(game, name) if name in game["heard"] else f"{name}: not asked yet"))
 
 
 def show_status(game):

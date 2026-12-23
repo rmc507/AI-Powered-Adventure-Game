@@ -52,6 +52,10 @@ PEOPLE = {
         "place": "town",
         "about": "You are Kaelin, the town's blacksmith: strong, proud, jaded from years on the anvil, but kind underneath. Your apprentice Eryndor left three nights ago after an argument and you have not slept since. You are ashamed of what you said to him. At first you only say that 'words were had'. You also sell a sword, leather armor and potions.",
     },
+    "Bram": {
+        "place": "town",
+        "about": "You are Bram, the town's innkeeper: loud, generous and a terrible gossip who hates silence. You exaggerate everything a little. You are proud of your stew.",
+    },
     "Tam": {
         "place": "bridge",
         "about": "You are Old Tam, a weathered, dry-humored traveler who sits on the bridge all day, bored stiff. You saw something the night Eryndor left, but you say that news has a price, and the price is a good story or a good joke. You have heard all the common ones.",
@@ -63,7 +67,7 @@ PEOPLE = {
     "Eryndor": {
         "place": "dungeon",
         "after": "guardian",
-        "about": "You are Eryndor, a proud, hurt young apprentice of seventeen. Kaelin told you that you would never be a smith, so you came to the crypt to prove your courage and got trapped. You are glad to be alive, but you refuse to go home to a man who thinks you are worthless.",
+        "about": "You are Eryndor, a proud, hurt young apprentice of seventeen. Kaelin told you that you would never be a smith, so you came to the crypt to prove your courage and got trapped. You are glad to be alive, but you refuse to go home to a man who thinks you are worthless. While you were inside, someone locked the door behind you. You heard the key turn and footsteps running away, but you did not see who it was.",
     },
     "troll": {
         "place": "cave",
@@ -110,16 +114,28 @@ DEALS = {
     "forgiveness": {
         "who": "Eryndor", "needs": "apprentice's hammer",
         "judge": "The player tells Eryndor that Kaelin is sorry, regrets his words or believes in him.",
-        "then": "Eryndor took back his hammer, forgave Kaelin and agreed to come home.",
+        "then": "Eryndor took back his hammer, forgave Kaelin and agreed to come home. But he said that someone locked the crypt door behind him that night.",
     },
 }
 
-# The quest, step by step. A step is done when its deal is made or its foe is gone. Dave knows the hints.
+# The quest, step by step. A step is done when its deal is made or its foe is gone.
+# "or": this also counts, for players who found a shortcut. Dave knows the hints.
 QUEST = [
     {"done": "confession", "text": "Find out from Kaelin why Eryndor left", "hint": "Kaelin is ashamed. Being kind to him will work better than questions."},
-    {"done": "story", "text": "Find someone who saw Eryndor leave", "hint": "Old Tam on the bridge sees everyone. He loves a story he has not heard."},
+    {"done": "story", "or": "music", "text": "Find someone who saw Eryndor leave", "hint": "Old Tam on the bridge sees everyone. He loves a story he has not heard."},
     {"done": "music", "text": "Get the key to the dungeon", "hint": "Mirelle in the forest has it and wants something that makes music. The rats at the river stole a flute once."},
     {"done": "guardian", "text": "Get past the Crypt Guardian", "hint": "It can be fought, but it waits for a dead king. The king's cairn is on the mountain, guarded by a hungry wolf that likes meat."},
     {"done": "forgiveness", "text": "Convince Eryndor to come home", "hint": "He needs to hear that Kaelin is sorry."},
     {"done": "home", "text": "Bring Eryndor back to town", "hint": "Just walk home."},
+    {"done": "truth", "text": "Someone locked Eryndor in. Ask everyone where they were that night, then: accuse NAME", "hint": "Ask everyone where they were and who was with them, then compare. One story will not fit. You can only accuse once."},
 ]
+
+# One of these locked the crypt door. It is somebody else every game, and this is why they did it.
+MOTIVES = {
+    "Kaelin": "He wanted to scare the boy into staying, just for one night. Then the guardian woke, and he was too ashamed to tell anyone.",
+    "Tam": "In forty years on that bridge nothing had ever happened. He wanted one real story before he died.",
+    "Mirelle": "She grows her rarest mushrooms in the crypt. The boy was about to trample them, and she panicked.",
+    "Bram": "Eryndor had seen him water down the ale, and was going to tell the whole town.",
+    "Dave": "He missed the old days. He only wanted one more adventure with his best friend, and he never meant for the boy to get hurt.",
+}
+HIDING_PLACES = ["the lake shore", "the river bank", "the old mill", "the back room of the inn"]

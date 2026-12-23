@@ -1,10 +1,12 @@
 """Checks the rules without any AI. Run: python3 -m unittest"""
 
+import tempfile
 import unittest
 from unittest.mock import patch
 
+import dave
 import rules
-from world import DEALS, FOES, ITEMS, PEOPLE, PLACES, QUEST
+from world import DEALS, FOES, ITEMS, MOTIVES, PEOPLE, PLACES, QUEST
 
 
 class TestRules(unittest.TestCase):
@@ -22,7 +24,8 @@ class TestRules(unittest.TestCase):
             for field in ("gift", "needs", "gives"):
                 self.assertIn(deal.get(field), [None, *ITEMS])
         for step in QUEST:
-            self.assertIn(step["done"], [*DEALS, *FOES, "home"])
+            self.assertIn(step["done"], [*DEALS, *FOES, "home", "truth"])
+        self.assertTrue(set(MOTIVES) <= set(PEOPLE))
         for place in PLACES.values():
             self.assertTrue(set(place["items"]) <= set(ITEMS))
 
@@ -78,6 +81,34 @@ class TestRules(unittest.TestCase):
         self.assertIn("Eryndor", rules.people_here(game))
         rules.make_deal(game, "forgiveness")
         self.assertIn("Eryndor is home!", self.walk("down"))
+        self.assertIn("was right", rules.accuse(game, game["culprit"]))
+        self.assertIsNone(rules.next_step(game))
+
+    def test_only_the_culprit_is_contradicted(self):
+        for _ in range(200):
+            culprit, alibis = rules.new_mystery()
+            liars = [name for name, story in alibis.items() if alibis[story["with"]]["with"] != name]
+            self.assertEqual(liars, [culprit])
+
+    def test_only_one_accusation(self):
+        self.game["done"] += ["forgiveness", "home"]
+        innocent = next(name for name in MOTIVES if name != self.game["culprit"])
+        self.assertIn("innocent", rules.accuse(self.game, innocent))
+        self.assertIn("nobody to accuse", rules.accuse(self.game, self.game["culprit"]))
+
+
+class TestDave(unittest.TestCase):
+    def test_dave_remembers_five_lives(self):
+        with tempfile.TemporaryDirectory() as folder, patch("dave.FILE", folder + "/dave.json"):
+            self.assertEqual(dave.secret("Robert"), "")
+            for number in range(7):
+                game = rules.new_game("Robert")
+                game["deeds"].append(f"Deed {number}.")
+                dave.remember_life(game)
+            self.assertEqual(len(dave.lives()), 5)
+            self.assertIn("Deed 6.", dave.secret("Robert"))
+            dave.forget()
+            self.assertEqual(dave.lives(), [])
 
 
 if __name__ == "__main__":
